@@ -53,8 +53,10 @@ export function MeetingDetailView({ groupId }: { groupId: number }) {
             </div>
             <button
               type="button"
-              aria-disabled="true"
-              className="shrink-0 rounded-[17px] bg-black/10 px-2.5 py-2 text-body-14md text-text-primary backdrop-blur-[9px]"
+              onClick={() => {
+                router.push(`/meeting/${String(groupId)}/members`)
+              }}
+              className="press shrink-0 rounded-[17px] bg-black/10 px-2.5 py-2 text-body-14md text-text-primary backdrop-blur-[9px]"
             >
               멤버 보기
             </button>

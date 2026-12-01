@@ -28,7 +28,7 @@ export function useInviteShare() {
   const [isSharing, setIsSharing] = useState(false)
   const [message, setMessage] = useState('')
 
-  const share = async (group: GroupSummary) => {
+  const share = async (group: Pick<GroupSummary, 'groupId' | 'name'>) => {
     setIsSharing(true)
     try {
       const response = await queryClient.fetchQuery(groupQueries.inviteLink(group.groupId))

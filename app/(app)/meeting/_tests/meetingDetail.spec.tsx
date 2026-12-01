@@ -54,10 +54,8 @@ describe('모임 상세', () => {
     expect(screen.getByRole('button', { name: '뒤로 가기' })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: '고전 모임' })).toBeInTheDocument()
     expect(screen.getByText('멤버 5 / 10명')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '멤버 보기' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
+    fireEvent.click(screen.getByRole('button', { name: '멤버 보기' }))
+    expect(push).toHaveBeenCalledWith('/meeting/1/members')
     expect(screen.getByRole('button', { name: '+ 함께 읽을 책 추가' })).toHaveAttribute(
       'aria-disabled',
       'true',

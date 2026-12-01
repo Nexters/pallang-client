@@ -114,6 +114,17 @@ export const groupQueries = {
       queryKey: [...groupQueries.all(), 'members', groupId, { size }],
       queryFn: () => getGroupMembers(groupId, { page: 0, size }),
     }),
+  memberList: (groupId: number) =>
+    infiniteQueryOptions({
+      queryKey: [...groupQueries.all(), 'members', groupId, 'list'],
+      queryFn: ({ pageParam }) =>
+        getGroupMembers(groupId, { page: pageParam, size: GROUP_PAGE_SIZE }),
+      initialPageParam: 0,
+      getNextPageParam: (lastPage) => {
+        const info = lastPage.data?.pageInfo
+        return info?.hasNext ? info.page + 1 : undefined
+      },
+    }),
   /** 모임장만 조회할 수 있다(403) — 공유 버튼을 누를 때만 fetchQuery로 받는다 */
   inviteLink: (groupId: number) =>
     queryOptions({
