@@ -6,8 +6,10 @@ import { HardwareBackProvider } from '@/app/_global/_providers/HardwareBackProvi
 
 import { MeetingBookEditView } from '../_components/MeetingBookEditView/MeetingBookEditView'
 
-const mocks = vi.hoisted(() => ({ update: vi.fn(), replace: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ back: vi.fn(), replace: mocks.replace }) }))
+const mocks = vi.hoisted(() => ({ update: vi.fn(), replace: vi.fn(), back: vi.fn() }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ back: mocks.back, replace: mocks.replace }),
+}))
 vi.mock('@/app/_global/_providers/AuthProvider/AuthProvider', () => ({
   useAuth: () => ({ isAuthenticated: true }),
 }))
@@ -35,6 +37,8 @@ vi.mock('@/app/_global/_apis/_generated/group-book/group-book', () => ({
 beforeEach(() => {
   mocks.update.mockReset().mockResolvedValue({})
   mocks.replace.mockReset()
+  mocks.back.mockReset()
+  sessionStorage.clear()
 })
 
 describe('책 설정 변경', () => {
@@ -59,8 +63,8 @@ describe('책 설정 변경', () => {
         endDate: null,
         status: 'FINISHED',
       })
-      expect(screen.getByText('책 상태가 변경되었습니다.')).toBeInTheDocument()
-      expect(mocks.replace).not.toHaveBeenCalled()
+      expect(mocks.back).toHaveBeenCalled()
+      expect(sessionStorage.getItem('pallang.meetingBookUpdated')).toBe('1')
     })
   })
   it('상태를 바꾸지 않으면 상태 필드를 보내지 않는다', async () => {

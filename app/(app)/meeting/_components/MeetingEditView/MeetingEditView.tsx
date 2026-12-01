@@ -18,6 +18,7 @@ import {
   groupQueries,
 } from '@/app/_global/_queries/group.queries'
 
+import { useMeetingBookNotice } from '../../_hooks/useMeetingBookNotice'
 import {
   detailToMeetingForm,
   isValidMeetingForm,
@@ -44,6 +45,7 @@ type MeetingEditViewProps = { groupId: number }
 
 export function MeetingEditView({ groupId }: MeetingEditViewProps) {
   const router = useRouter()
+  const bookNotice = useMeetingBookNotice(groupId)
   const queryClient = useQueryClient()
   const runWithLogin = useLoginGate()
   const { status, isAuthenticated } = useAuth()
@@ -133,9 +135,10 @@ export function MeetingEditView({ groupId }: MeetingEditViewProps) {
       </ScreenLayout>
       <Snackbar
         tone="light"
-        message={message}
+        message={message || bookNotice.message}
         onClose={() => {
           setMessage('')
+          bookNotice.clearMessage()
         }}
       />
     </>

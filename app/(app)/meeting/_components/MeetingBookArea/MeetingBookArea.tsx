@@ -1,19 +1,31 @@
 'use client'
 
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
 
+import { BottomSheet } from '@/app/_global/_components/BottomSheet/BottomSheet'
 import { Button } from '@/app/_global/_components/Button/Button'
 import { SegmentedControl } from '@/app/_global/_components/SegmentedControl/SegmentedControl'
 import { Skeleton } from '@/app/_global/_components/Skeleton/Skeleton'
+import { useHardwareBackRegistry } from '@/app/_global/_hooks/useHardwareBackRegistry'
 import { useLoadMoreOnVisible } from '@/app/_global/_hooks/useLoadMoreOnVisible'
 import { useAuth } from '@/app/_global/_providers/AuthProvider/AuthProvider'
-import { groupQueries } from '@/app/_global/_queries/group.queries'
+import { type GroupBook, groupQueries } from '@/app/_global/_queries/group.queries'
 
 import { MeetingBookItem } from '../MeetingBookItem/MeetingBookItem'
 
 export function MeetingBookArea({ groupId }: { groupId?: number }) {
   const [selected, setSelected] = useState<'READING' | 'FINISHED' | undefined>()
+  const [selectedBook, setSelectedBook] = useState<GroupBook | null>(null)
+  const router = useRouter()
+  const { register } = useHardwareBackRegistry()
+  useEffect(() => {
+    if (!selectedBook) return
+    return register(() => {
+      setSelectedBook(null)
+    })
+  }, [selectedBook, register])
   const { isAuthenticated } = useAuth()
   const books = useInfiniteQuery({
     ...groupQueries.bookTabs(groupId ?? 0, selected),
@@ -71,7 +83,12 @@ export function MeetingBookArea({ groupId }: { groupId?: number }) {
         <ul aria-label="모임 책 목록" className="mt-4 flex flex-col gap-3">
           {items.map((book) => (
             <li key={book.entryId}>
-              <MeetingBookItem book={book} />
+              <MeetingBookItem
+                book={book}
+                onMore={() => {
+                  setSelectedBook(book)
+                }}
+              />
             </li>
           ))}
           <li ref={loadMoreRef} aria-hidden="true" />
@@ -92,6 +109,26 @@ export function MeetingBookArea({ groupId }: { groupId?: number }) {
       <Button variant="activated" aria-disabled="true" className="w-full">
         + 함께 읽을 책 추가
       </Button>
+      <BottomSheet
+        open={selectedBook !== null}
+        title="더보기"
+        onClose={() => {
+          setSelectedBook(null)
+        }}
+        contentClassName="p-4"
+      >
+        <Button
+          type="button"
+          className="w-full bg-bg-surface font-pretendard text-title-18bd leading-[1.4] text-text-primary"
+          onClick={() => {
+            if (!selectedBook || groupId === undefined) return
+            router.push(`/meeting/${String(groupId)}/books/${String(selectedBook.entryId)}/edit`)
+            setSelectedBook(null)
+          }}
+        >
+          책 설정 변경하기
+        </Button>
+      </BottomSheet>
     </div>
   )
 }

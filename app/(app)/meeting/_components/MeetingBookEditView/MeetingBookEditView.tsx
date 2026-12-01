@@ -14,11 +14,13 @@ import { useAuth } from '@/app/_global/_providers/AuthProvider/AuthProvider'
 import { type GroupBook, groupMutations, groupQueries } from '@/app/_global/_queries/group.queries'
 import { SelectedBookCard } from '@/app/_shared/book/_components/SelectedBookCard/SelectedBookCard'
 
+import { markMeetingBookUpdated } from '../../_services/meetingBookNotice.service'
 import { MeetingField } from '../MeetingField/MeetingField'
 import { MeetingFormSkeleton } from '../MeetingFormSkeleton/MeetingFormSkeleton'
 import { MeetingPeriodField } from '../MeetingPeriodField/MeetingPeriodField'
 
 function BookFields({ book, groupId }: { book: GroupBook; groupId: number }) {
+  const router = useRouter()
   const [period, setPeriod] = useState({
     startDate: book.startDate ?? '',
     endDate: book.endDate ?? '',
@@ -36,7 +38,6 @@ function BookFields({ book, groupId }: { book: GroupBook; groupId: number }) {
       },
       {
         onSuccess: () => {
-          setMessage('책 상태가 변경되었습니다.')
           void Promise.all([
             queryClient.invalidateQueries({ queryKey: [...groupQueries.all(), 'books', groupId] }),
             queryClient.invalidateQueries({
@@ -44,6 +45,8 @@ function BookFields({ book, groupId }: { book: GroupBook; groupId: number }) {
             }),
             queryClient.invalidateQueries({ queryKey: groupQueries.list().queryKey }),
           ])
+          markMeetingBookUpdated(groupId)
+          router.back()
         },
         onError: (error) => {
           if (error instanceof ApiError && error.code === 'GROUP_400_5') {

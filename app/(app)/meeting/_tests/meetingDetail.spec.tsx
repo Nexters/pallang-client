@@ -2,9 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { HardwareBackProvider } from '@/app/_global/_providers/HardwareBackProvider/HardwareBackProvider'
+
 import { MeetingDetailView } from '../_components/MeetingDetailView/MeetingDetailView'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ back: vi.fn(), replace: vi.fn() }) }))
+const push = vi.hoisted(() => vi.fn())
+vi.mock('next/navigation', () => ({ useRouter: () => ({ back: vi.fn(), replace: vi.fn(), push }) }))
 vi.mock('@/app/_global/_providers/AuthProvider/AuthProvider', () => ({
   useAuth: () => ({ isAuthenticated: true, status: 'authenticated' }),
 }))
@@ -17,6 +20,7 @@ vi.mock('@/app/_global/_apis/_generated/group-book/group-book', () => ({ getGrou
 
 describe('모임 상세', () => {
   it('모임 정보를 불러와 이름과 인원을 표시한다', async () => {
+    sessionStorage.setItem('pallang.meetingBookUpdated', '1')
     getGroupBooks.mockImplementation((_id: number, params: { status?: string }) =>
       Promise.resolve({
         data: {
@@ -40,10 +44,13 @@ describe('모임 상세', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(
       <QueryClientProvider client={client}>
-        <MeetingDetailView groupId={1} />
+        <HardwareBackProvider>
+          <MeetingDetailView groupId={1} />
+        </HardwareBackProvider>
       </QueryClientProvider>,
     )
     expect(screen.getByRole('heading', { name: '모임' })).toBeInTheDocument()
+    expect(await screen.findByText('책 상태가 변경되었습니다.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '뒤로 가기' })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: '고전 모임' })).toBeInTheDocument()
     expect(screen.getByText('멤버 5 / 10명')).toBeInTheDocument()
@@ -58,6 +65,9 @@ describe('모임 상세', () => {
     const finished = await screen.findByRole('radio', { name: '완독한 책 1' })
     expect(finished).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText('완독 책')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '완독 책 편집' }))
+    fireEvent.click(await screen.findByRole('button', { name: '책 설정 변경하기' }))
+    expect(push).toHaveBeenCalledWith('/meeting/1/books/1/edit')
     expect(getGroupBooks).toHaveBeenCalledWith(1, { page: 0, size: 20 })
     fireEvent.click(screen.getByRole('radio', { name: '함께 읽는 책 1' }))
     await waitFor(() => {
