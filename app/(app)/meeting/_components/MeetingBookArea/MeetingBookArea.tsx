@@ -15,6 +15,7 @@ import { useAuth } from '@/app/_global/_providers/AuthProvider/AuthProvider'
 import { type GroupBook, groupQueries } from '@/app/_global/_queries/group.queries'
 import { BookSearchSheet } from '@/app/_shared/book/_components/BookSearchSheet/BookSearchSheet'
 import type { SelectedBook } from '@/app/_shared/book/_data/selectedBook.model'
+import { buildTraceHref } from '@/app/_shared/trace/_data/traceTarget.model'
 
 import { MeetingAddBookSheet } from '../MeetingAddBookSheet/MeetingAddBookSheet'
 import { MeetingBookItem } from '../MeetingBookItem/MeetingBookItem'
@@ -106,6 +107,7 @@ export function MeetingBookArea({
             <li key={book.entryId}>
               <MeetingBookItem
                 book={book}
+                href={groupId === undefined ? undefined : buildTraceHref(book.bookId, { groupId })}
                 onMore={
                   isHost
                     ? () => {

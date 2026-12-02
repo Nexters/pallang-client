@@ -65,7 +65,16 @@ describe('모임 상세', () => {
         status: 'READING',
         readingCount: 1,
         finishedCount: 0,
-        books: [{ entryId: 1, title: '읽는 책', author: '작가', passageCount: 0, opinionCount: 0 }],
+        books: [
+          {
+            entryId: 1,
+            bookId: 1,
+            title: '읽는 책',
+            author: '작가',
+            passageCount: 0,
+            opinionCount: 0,
+          },
+        ],
         pageInfo: { page: 0, hasNext: false },
       },
     })
@@ -78,6 +87,10 @@ describe('모임 상세', () => {
       </QueryClientProvider>,
     )
     expect(await screen.findByText('읽는 책')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '읽는 책 모임 흔적 보기' })).toHaveAttribute(
+      'href',
+      '/trace/1?groupId=1',
+    )
     expect(screen.queryByRole('button', { name: '읽는 책 편집' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '+ 함께 읽을 책 추가' })).not.toBeInTheDocument()
     hostState.isHost = true
@@ -138,6 +151,10 @@ describe('모임 상세', () => {
     const finished = await screen.findByRole('radio', { name: '완독한 책 1' })
     expect(finished).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText('완독 책')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '완독 책 모임 흔적 보기' })).toHaveAttribute(
+      'href',
+      '/trace/1?groupId=1',
+    )
     fireEvent.click(screen.getByRole('button', { name: '완독 책 편집' }))
     fireEvent.click(await screen.findByRole('button', { name: '책 설정 변경하기' }))
     expect(push).toHaveBeenCalledWith('/meeting/1/books/1/edit')
