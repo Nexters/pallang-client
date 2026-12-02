@@ -10,13 +10,14 @@ import {
   updateGroup,
 } from '../_apis/_generated/group/group'
 import { getGroupBooks, updateGroupBook } from '../_apis/_generated/group-book/group-book'
-import { getGroupMembers } from '../_apis/_generated/group-member/group-member'
+import { getGroupMembers, removeMember } from '../_apis/_generated/group-member/group-member'
 import type { CreateGroupRequest } from '../_apis/_generated/models/createGroupRequest'
 import type { GroupBookResponse } from '../_apis/_generated/models/groupBookResponse'
 import type { GroupDetailResponse } from '../_apis/_generated/models/groupDetailResponse'
 import type { GroupInvitationPreviewResponse } from '../_apis/_generated/models/groupInvitationPreviewResponse'
 import type { GroupMemberResponse } from '../_apis/_generated/models/groupMemberResponse'
 import type { GroupSummaryResponse } from '../_apis/_generated/models/groupSummaryResponse'
+import type { RemoveGroupMemberRequest } from '../_apis/_generated/models/removeGroupMemberRequest'
 import type { UpdateGroupBookRequest } from '../_apis/_generated/models/updateGroupBookRequest'
 import type { UpdateGroupRequest } from '../_apis/_generated/models/updateGroupRequest'
 
@@ -28,6 +29,7 @@ export type GroupMember = GroupMemberResponse
 export type GroupInvitationPreview = GroupInvitationPreviewResponse
 export type GroupCreateInput = CreateGroupRequest
 export type GroupUpdateInput = UpdateGroupRequest
+export type GroupMemberRemovalInput = RemoveGroupMemberRequest
 
 const GROUP_PAGE_SIZE = 20
 /** 서버가 허용하는 한 페이지 최대치 — 전부 받아야 하는 조회는 요청 수를 줄이려 이 크기로 이어 받는다 */
@@ -146,6 +148,12 @@ export const groupQueries = {
 }
 
 export const groupMutations = {
+  removeMember: (groupId: number) =>
+    mutationOptions({
+      mutationKey: [...groupQueries.all(), 'members', groupId, 'remove'],
+      mutationFn: ({ userId, input }: { userId: number; input: GroupMemberRemovalInput }) =>
+        removeMember(groupId, userId, input),
+    }),
   create: () =>
     mutationOptions({
       mutationKey: [...groupQueries.all(), 'create'],
