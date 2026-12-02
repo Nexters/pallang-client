@@ -16,11 +16,9 @@ type MeetingCardProps = {
 /** 시안 3315:25409 — 343×178 흰 카드, 표지 48×72 r6, 제목 20bd, 책·저자·종료일 12, ··· 48×48, 보러가기 48 */
 export function MeetingCard({ group, onMore, onView }: MeetingCardProps) {
   const scheduleLabel =
-    group.readingScheduleStatus === 'ALL_FINISHED'
-      ? '모든 책을 다 읽었어요'
-      : group.readingScheduleStatus === 'HAS_END_DATE' && group.latestReadingEndDate
-        ? formatMeetingDeadline(group.latestReadingEndDate)
-        : ''
+    group.readingScheduleStatus !== 'NO_PERIOD' && group.latestReadingEndDate
+      ? formatMeetingDeadline(group.latestReadingEndDate)
+      : ''
 
   return (
     <article aria-label={group.name} className="flex flex-col gap-6 rounded-2xl bg-bg-default p-4">

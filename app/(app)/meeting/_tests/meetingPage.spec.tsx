@@ -165,7 +165,7 @@ describe('모임 탭', () => {
       ),
     ).toBe(false)
   })
-  it('기간이 없으면 날짜를 비우고 모든 책을 완독하면 안내한다', async () => {
+  it('기간이 없으면 날짜를 비우고 모든 책을 완독해도 종료일을 표시한다', async () => {
     stubFetch([
       {
         ...group,
@@ -178,11 +178,12 @@ describe('모임 탭', () => {
         groupId: 2,
         name: '완독 모임',
         readingScheduleStatus: 'ALL_FINISHED',
-        latestReadingEndDate: '',
+        latestReadingEndDate: '2026-09-01',
       },
     ])
     renderPage()
-    expect(await screen.findByText('모든 책을 다 읽었어요')).toBeInTheDocument()
+    expect(await screen.findByText('2026.09.01까지')).toBeInTheDocument()
+    expect(screen.queryByText('모든 책을 다 읽었어요')).not.toBeInTheDocument()
     expect(screen.queryByText('2026.08.22까지')).not.toBeInTheDocument()
     expect(screen.queryByText('기간 미설정')).not.toBeInTheDocument()
   })
