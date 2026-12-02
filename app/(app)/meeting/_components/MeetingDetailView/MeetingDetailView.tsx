@@ -62,7 +62,7 @@ export function MeetingDetailView({ groupId }: { groupId: number }) {
             </button>
           </section>
         )}
-        <MeetingBookArea groupId={groupId} />
+        <MeetingBookArea groupId={groupId} isHost={group?.isHost === true} />
       </ScreenLayout>
       <Snackbar tone="light" message={notice.message} onClose={notice.clearMessage} />
     </>

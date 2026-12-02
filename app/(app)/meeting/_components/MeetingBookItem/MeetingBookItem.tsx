@@ -21,15 +21,16 @@ export function MeetingBookItem({ book, onMore }: { book: GroupBook; onMore?: ()
           <h3 className="truncate pr-10 font-pretendard text-title-18bd leading-[1.4] text-text-primary">
             {book.title}
           </h3>
-          <button
-            type="button"
-            aria-label={`${book.title} 편집`}
-            onClick={onMore}
-            aria-disabled={!onMore || undefined}
-            className="press absolute top-0 right-0 flex size-8 items-center justify-center rounded-lg bg-bg-surface backdrop-blur-[1px]"
-          >
-            <MeatballsMenuIcon className="size-6 text-icon-primary" />
-          </button>
+          {onMore && (
+            <button
+              type="button"
+              aria-label={`${book.title} 편집`}
+              onClick={onMore}
+              className="press absolute top-0 right-0 flex size-8 items-center justify-center rounded-lg bg-bg-surface backdrop-blur-[1px]"
+            >
+              <MeatballsMenuIcon className="size-6 text-icon-primary" />
+            </button>
+          )}
           <p className="mt-0.5 truncate font-pretendard text-caption-12rg leading-[1.2] tracking-[-0.02em] text-text-tertiary">
             {book.author}
             {period && ` · ${period}`}

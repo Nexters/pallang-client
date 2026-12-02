@@ -19,7 +19,13 @@ import type { SelectedBook } from '@/app/_shared/book/_data/selectedBook.model'
 import { MeetingAddBookSheet } from '../MeetingAddBookSheet/MeetingAddBookSheet'
 import { MeetingBookItem } from '../MeetingBookItem/MeetingBookItem'
 
-export function MeetingBookArea({ groupId }: { groupId?: number }) {
+export function MeetingBookArea({
+  groupId,
+  isHost = false,
+}: {
+  groupId?: number
+  isHost?: boolean
+}) {
   const [selected, setSelected] = useState<'READING' | 'FINISHED' | undefined>()
   const [selectedBook, setSelectedBook] = useState<GroupBook | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -100,9 +106,13 @@ export function MeetingBookArea({ groupId }: { groupId?: number }) {
             <li key={book.entryId}>
               <MeetingBookItem
                 book={book}
-                onMore={() => {
-                  setSelectedBook(book)
-                }}
+                onMore={
+                  isHost
+                    ? () => {
+                        setSelectedBook(book)
+                      }
+                    : undefined
+                }
               />
             </li>
           ))}
@@ -121,18 +131,20 @@ export function MeetingBookArea({ groupId }: { groupId?: number }) {
         </button>
       )}
       <div className="flex-1" />
-      <Button
-        variant="activated"
-        className="w-full"
-        disabled={groupId === undefined}
-        onClick={() => {
-          setNewBook(null)
-          setAddSession((session) => session + 1)
-          setSearchOpen(true)
-        }}
-      >
-        + 함께 읽을 책 추가
-      </Button>
+      {isHost && (
+        <Button
+          variant="activated"
+          className="w-full"
+          disabled={groupId === undefined}
+          onClick={() => {
+            setNewBook(null)
+            setAddSession((session) => session + 1)
+            setSearchOpen(true)
+          }}
+        >
+          + 함께 읽을 책 추가
+        </Button>
+      )}
       <BookSearchSheet
         open={searchOpen}
         title="책 추가하기"

@@ -6,12 +6,14 @@ import { MeetingMembersView } from '../_components/MeetingMembersView/MeetingMem
 
 const back = vi.hoisted(() => vi.fn())
 const removeMember = vi.hoisted(() => vi.fn())
+const hostState = vi.hoisted(() => ({ isHost: true }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ back }) }))
 vi.mock('@/app/_global/_providers/AuthProvider/AuthProvider', () => ({
   useAuth: () => ({ isAuthenticated: true }),
 }))
 vi.mock('@/app/_global/_apis/_generated/group/group', () => ({
-  getGroupDetail: () => Promise.resolve({ data: { groupId: 1, name: '모임', isHost: true } }),
+  getGroupDetail: () =>
+    Promise.resolve({ data: { groupId: 1, name: '모임', isHost: hostState.isHost } }),
   getInviteLink: () => Promise.resolve({ data: {} }),
 }))
 vi.mock('@/app/_global/_apis/_generated/group-member/group-member', () => ({
@@ -99,4 +101,18 @@ it('선택한 사유로 멤버를 내보내고 응답으로 목록을 갱신한�
     })
   })
   expect(await screen.findByText('멤버를 내보냈어요.')).toBeInTheDocument()
+})
+
+it('일반 멤버에게는 내보내기와 초대 버튼을 표시하지 않는다', async () => {
+  hostState.isHost = false
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <MeetingMembersView groupId={1} />
+    </QueryClientProvider>,
+  )
+  expect(await screen.findByText('멤버 이름')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /내보내기/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '초대 링크 보내기' })).not.toBeInTheDocument()
+  hostState.isHost = true
 })

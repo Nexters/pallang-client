@@ -7,6 +7,7 @@ import { HardwareBackProvider } from '@/app/_global/_providers/HardwareBackProvi
 import { MeetingDetailView } from '../_components/MeetingDetailView/MeetingDetailView'
 
 const push = vi.hoisted(() => vi.fn())
+const hostState = vi.hoisted(() => ({ isHost: true }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ back: vi.fn(), replace: vi.fn(), push }) }))
 vi.mock('@/app/_global/_providers/AuthProvider/AuthProvider', () => ({
   useAuth: () => ({ isAuthenticated: true, status: 'authenticated' }),
@@ -44,7 +45,9 @@ vi.mock('@/app/_shared/book/_components/BookSearchSheet/BookSearchSheet', () => 
 }))
 vi.mock('@/app/_global/_apis/_generated/group/group', () => ({
   getGroupDetail: () =>
-    Promise.resolve({ data: { name: '고전 모임', memberCount: 5, capacity: 10 } }),
+    Promise.resolve({
+      data: { name: '고전 모임', memberCount: 5, capacity: 10, isHost: hostState.isHost },
+    }),
 }))
 const getGroupBooks = vi.hoisted(() => vi.fn())
 const addGroupBook = vi.hoisted(() => vi.fn().mockResolvedValue({}))
@@ -54,6 +57,30 @@ vi.mock('@/app/_global/_apis/_generated/group-book/group-book', () => ({
 }))
 
 describe('모임 상세', () => {
+  it('일반 멤버는 책을 볼 수 있지만 추가하거나 수정할 수 없다', async () => {
+    hostState.isHost = false
+    getGroupBooks.mockResolvedValue({
+      data: {
+        status: 'READING',
+        readingCount: 1,
+        finishedCount: 0,
+        books: [{ entryId: 1, title: '읽는 책', author: '작가', passageCount: 0, opinionCount: 0 }],
+        pageInfo: { page: 0, hasNext: false },
+      },
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <HardwareBackProvider>
+          <MeetingDetailView groupId={1} />
+        </HardwareBackProvider>
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('읽는 책')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '읽는 책 편집' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ 함께 읽을 책 추가' })).not.toBeInTheDocument()
+    hostState.isHost = true
+  })
   it('모임 정보를 불러와 이름과 인원을 표시한다', async () => {
     sessionStorage.setItem('pallang.meetingBookUpdated', '1')
     getGroupBooks.mockImplementation((_id: number, params: { status?: string }) =>

@@ -50,16 +50,18 @@ export function MeetingCard({ group, onMore, onView }: MeetingCardProps) {
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          aria-label={`${group.name} 더보기`}
-          onClick={() => {
-            onMore(group)
-          }}
-          className="press flex size-12 shrink-0 items-center justify-center rounded-2xl bg-bg-gray"
-        >
-          <MeatballsMenuIcon className="text-icon-active" />
-        </button>
+        {group.isHost && (
+          <button
+            type="button"
+            aria-label={`${group.name} 더보기`}
+            onClick={() => {
+              onMore(group)
+            }}
+            className="press flex size-12 shrink-0 items-center justify-center rounded-2xl bg-bg-gray"
+          >
+            <MeatballsMenuIcon className="text-icon-active" />
+          </button>
+        )}
         <Button
           variant="activated"
           className="h-12 min-w-0 flex-1 text-title-14bd"

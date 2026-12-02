@@ -62,24 +62,26 @@ export function MeetingMembersView({ groupId }: { groupId: number }) {
       void members.fetchNextPage()
     },
   })
+  const shareInvite = () => {
+    const group = detail.data?.data
+    if (group?.isHost) void invite.share(group)
+  }
 
   return (
     <>
       <ScreenLayout
         bodyClassName="pt-4"
         footer={
-          <Button
-            variant="activated"
-            className="w-full"
-            loading={invite.isSharing}
-            disabled={!detail.data?.data}
-            onClick={() => {
-              const group = detail.data?.data
-              if (group) void invite.share(group)
-            }}
-          >
-            초대 링크 보내기
-          </Button>
+          detail.data?.data?.isHost ? (
+            <Button
+              variant="activated"
+              className="w-full"
+              loading={invite.isSharing}
+              onClick={shareInvite}
+            >
+              초대 링크 보내기
+            </Button>
+          ) : undefined
         }
         title={
           <>
@@ -146,7 +148,7 @@ export function MeetingMembersView({ groupId }: { groupId: number }) {
                   )}
                 </span>
               </div>
-              {!member.isMe && (
+              {detail.data?.data?.isHost && !member.isMe && (
                 <button
                   type="button"
                   aria-label={`${member.nickname} 내보내기`}

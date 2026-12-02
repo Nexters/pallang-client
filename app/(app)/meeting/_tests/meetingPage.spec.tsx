@@ -37,6 +37,7 @@ const group = {
   startDate: '2026-08-20',
   endDate: '2026-08-22',
   ended: false,
+  isHost: true,
   readingBookCount: 3,
   readingScheduleStatus: 'HAS_END_DATE',
   latestReadingEndDate: '2026-09-01',
@@ -222,6 +223,13 @@ function defineNavigator(patch: Partial<Navigator>) {
 }
 
 describe('더보기 시트', () => {
+  it('일반 멤버 모임에는 모임장 메뉴를 표시하지 않는다', async () => {
+    stubFetch([{ ...group, isHost: false }])
+    renderPage()
+    expect(await screen.findByText('고전 뽀개기')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /더보기/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '보러가기' })).toBeInTheDocument()
+  })
   it('정원이 가득 차면 시트를 닫고 안내하며 공유하지 않는다', async () => {
     const share = vi.fn<(data?: ShareData) => Promise<void>>().mockResolvedValue(undefined)
     const restore = defineNavigator({ share })
