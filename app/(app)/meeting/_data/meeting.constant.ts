@@ -10,6 +10,7 @@ export const MEETING_NOTICE_MESSAGE = {
   created: '모임이 성공적으로 만들어졌어요!',
   updated: '모임 수정이 완료되었어요.',
   joined: '모임에 참여했어요!',
+  removed: '모임 참여가 종료되었어요.',
 } as const
 
 /**

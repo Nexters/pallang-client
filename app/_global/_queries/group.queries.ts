@@ -3,27 +3,38 @@ import { infiniteQueryOptions, mutationOptions, queryOptions } from '@tanstack/r
 import {
   createGroup,
   getGroupDetail,
-  getGroupMembers,
   getInviteLink,
   getMyGroups,
   joinGroup,
   previewInvitation,
   updateGroup,
 } from '../_apis/_generated/group/group'
+import {
+  addGroupBook,
+  getGroupBooks,
+  updateGroupBook,
+} from '../_apis/_generated/group-book/group-book'
+import { getGroupMembers, removeMember } from '../_apis/_generated/group-member/group-member'
+import type { AddGroupBookRequest } from '../_apis/_generated/models/addGroupBookRequest'
 import type { CreateGroupRequest } from '../_apis/_generated/models/createGroupRequest'
+import type { GroupBookResponse } from '../_apis/_generated/models/groupBookResponse'
 import type { GroupDetailResponse } from '../_apis/_generated/models/groupDetailResponse'
 import type { GroupInvitationPreviewResponse } from '../_apis/_generated/models/groupInvitationPreviewResponse'
 import type { GroupMemberResponse } from '../_apis/_generated/models/groupMemberResponse'
 import type { GroupSummaryResponse } from '../_apis/_generated/models/groupSummaryResponse'
+import type { RemoveGroupMemberRequest } from '../_apis/_generated/models/removeGroupMemberRequest'
+import type { UpdateGroupBookRequest } from '../_apis/_generated/models/updateGroupBookRequest'
 import type { UpdateGroupRequest } from '../_apis/_generated/models/updateGroupRequest'
 
 /** feature 코드는 _apis를 직접 import할 수 없어 응답/요청 타입을 여기서 재노출한다 */
 export type GroupSummary = GroupSummaryResponse
 export type GroupDetail = GroupDetailResponse
+export type GroupBook = GroupBookResponse
 export type GroupMember = GroupMemberResponse
 export type GroupInvitationPreview = GroupInvitationPreviewResponse
 export type GroupCreateInput = CreateGroupRequest
 export type GroupUpdateInput = UpdateGroupRequest
+export type GroupMemberRemovalInput = RemoveGroupMemberRequest
 
 const GROUP_PAGE_SIZE = 20
 /** 서버가 허용하는 한 페이지 최대치 — 전부 받아야 하는 조회는 요청 수를 줄이려 이 크기로 이어 받는다 */
@@ -66,11 +77,60 @@ export const groupQueries = {
       queryKey: [...groupQueries.all(), 'detail', groupId],
       queryFn: () => getGroupDetail(groupId),
     }),
+  books: (groupId: number) =>
+    infiniteQueryOptions({
+      queryKey: [...groupQueries.all(), 'books', groupId, 'all'],
+      queryFn: ({ pageParam }) =>
+        getGroupBooks(groupId, { status: 'ALL', page: pageParam, size: 20 }),
+      initialPageParam: 0,
+      getNextPageParam: (lastPage) => {
+        const pageInfo = lastPage.data?.pageInfo
+        return pageInfo?.hasNext ? pageInfo.page + 1 : undefined
+      },
+    }),
+  bookTabs: (groupId: number, status?: 'READING' | 'FINISHED') =>
+    infiniteQueryOptions({
+      queryKey: [...groupQueries.all(), 'books', groupId, 'tabs', status ?? 'default'],
+      queryFn: ({ pageParam }) =>
+        getGroupBooks(groupId, { ...(status ? { status } : {}), page: pageParam, size: 20 }),
+      initialPageParam: 0,
+      getNextPageParam: (lastPage) => {
+        const info = lastPage.data?.pageInfo
+        return info?.hasNext ? info.page + 1 : undefined
+      },
+    }),
+  book: (groupId: number, entryId: number) =>
+    queryOptions({
+      queryKey: [...groupQueries.all(), 'book', groupId, entryId],
+      queryFn: async () => {
+        for (let page = 0; ; page += 1) {
+          const response = await getGroupBooks(groupId, {
+            status: 'ALL',
+            page,
+            size: GROUP_PAGE_SIZE_MAX,
+          })
+          const book = response.data?.books.find((item) => item.entryId === entryId)
+          if (book) return book
+          if (!response.data?.pageInfo.hasNext) return null
+        }
+      },
+    }),
   /** 카드 아바타용 첫 페이지만 — 요약 응답에 멤버 프로필이 없어 카드마다 한 번 받는다 */
   members: (groupId: number, size: number) =>
     queryOptions({
       queryKey: [...groupQueries.all(), 'members', groupId, { size }],
       queryFn: () => getGroupMembers(groupId, { page: 0, size }),
+    }),
+  memberList: (groupId: number) =>
+    infiniteQueryOptions({
+      queryKey: [...groupQueries.all(), 'members', groupId, 'list'],
+      queryFn: ({ pageParam }) =>
+        getGroupMembers(groupId, { page: pageParam, size: GROUP_PAGE_SIZE }),
+      initialPageParam: 0,
+      getNextPageParam: (lastPage) => {
+        const info = lastPage.data?.pageInfo
+        return info?.hasNext ? info.page + 1 : undefined
+      },
     }),
   /** 모임장만 조회할 수 있다(403) — 공유 버튼을 누를 때만 fetchQuery로 받는다 */
   inviteLink: (groupId: number) =>
@@ -93,6 +153,17 @@ export const groupQueries = {
 }
 
 export const groupMutations = {
+  addBook: (groupId: number) =>
+    mutationOptions({
+      mutationKey: [...groupQueries.all(), 'books', groupId, 'add'],
+      mutationFn: (input: AddGroupBookRequest) => addGroupBook(groupId, input),
+    }),
+  removeMember: (groupId: number) =>
+    mutationOptions({
+      mutationKey: [...groupQueries.all(), 'members', groupId, 'remove'],
+      mutationFn: ({ userId, input }: { userId: number; input: GroupMemberRemovalInput }) =>
+        removeMember(groupId, userId, input),
+    }),
   create: () =>
     mutationOptions({
       mutationKey: [...groupQueries.all(), 'create'],
@@ -102,6 +173,11 @@ export const groupMutations = {
     mutationOptions({
       mutationKey: [...groupQueries.all(), 'update', groupId],
       mutationFn: (data: GroupUpdateInput) => updateGroup(groupId, data),
+    }),
+  updateBook: (groupId: number, entryId: number) =>
+    mutationOptions({
+      mutationKey: [...groupQueries.all(), 'update-book', groupId, entryId],
+      mutationFn: (data: UpdateGroupBookRequest) => updateGroupBook(groupId, entryId, data),
     }),
   /** 초대 코드로 가입 — 모임 id가 아니라 코드로 부른다(랜딩은 코드만 알고 있다) */
   join: () =>
