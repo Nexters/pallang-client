@@ -22,6 +22,7 @@ type BookSearchSheetProps = {
   open: boolean
   /** 시트 제목 — 흔적 ③은 '책 등록하기', 모임 만들기는 '책 선택하기'(시안 3321:28250) */
   title?: string
+  confirmLabel?: string
   onClose: () => void
   onSelect: (book: SelectedBook) => void
   /**
@@ -47,6 +48,7 @@ const IDLE_FORM_STATUS: BookNewFormStatus = { canSubmit: false, isPending: false
 export function BookSearchSheet({
   open,
   title = '책 등록하기',
+  confirmLabel = '등록하기',
   onClose,
   onSelect,
   onRegisterBack,
@@ -142,7 +144,7 @@ export function BookSearchSheet({
       popupClassName="h-[calc(100%-40px)]"
       // 여백은 본문 대신 안쪽 조각(검색바·목록·등록 폼)이 각자 px-4로 갖는다 — 여기서 p-4를 주면
       // 그 위에 겹쳐 시안의 16px가 32px가 된다. 도서 등록 지면(BookNewPageView)도 같은 구성이다.
-      contentClassName="flex min-h-0 flex-1 flex-col overflow-y-auto"
+      contentClassName="flex min-h-0 flex-1 flex-col gap-0 overflow-y-auto p-0"
       onBack={closeTopLayer}
       onClose={closeTopLayer}
       footer={
@@ -176,7 +178,7 @@ export function BookSearchSheet({
               disabled={!picked}
               onClick={confirmPicked}
             >
-              등록하기
+              {confirmLabel}
             </Button>
           </>
         )

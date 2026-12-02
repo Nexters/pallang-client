@@ -9,8 +9,13 @@ import {
   previewInvitation,
   updateGroup,
 } from '../_apis/_generated/group/group'
-import { getGroupBooks, updateGroupBook } from '../_apis/_generated/group-book/group-book'
+import {
+  addGroupBook,
+  getGroupBooks,
+  updateGroupBook,
+} from '../_apis/_generated/group-book/group-book'
 import { getGroupMembers, removeMember } from '../_apis/_generated/group-member/group-member'
+import type { AddGroupBookRequest } from '../_apis/_generated/models/addGroupBookRequest'
 import type { CreateGroupRequest } from '../_apis/_generated/models/createGroupRequest'
 import type { GroupBookResponse } from '../_apis/_generated/models/groupBookResponse'
 import type { GroupDetailResponse } from '../_apis/_generated/models/groupDetailResponse'
@@ -148,6 +153,11 @@ export const groupQueries = {
 }
 
 export const groupMutations = {
+  addBook: (groupId: number) =>
+    mutationOptions({
+      mutationKey: [...groupQueries.all(), 'books', groupId, 'add'],
+      mutationFn: (input: AddGroupBookRequest) => addGroupBook(groupId, input),
+    }),
   removeMember: (groupId: number) =>
     mutationOptions({
       mutationKey: [...groupQueries.all(), 'members', groupId, 'remove'],

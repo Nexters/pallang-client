@@ -11,12 +11,47 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ back: vi.fn(), replace: 
 vi.mock('@/app/_global/_providers/AuthProvider/AuthProvider', () => ({
   useAuth: () => ({ isAuthenticated: true, status: 'authenticated' }),
 }))
+vi.mock('@/app/_shared/book/_components/BookSearchSheet/BookSearchSheet', () => ({
+  BookSearchSheet: ({
+    open,
+    onSelect,
+  }: {
+    open: boolean
+    onSelect: (book: {
+      bookId: number
+      title: string
+      author: string
+      coverImageUrl: null
+      pageCount: null
+    }) => void
+  }) =>
+    open ? (
+      <button
+        type="button"
+        onClick={() => {
+          onSelect({
+            bookId: 3,
+            title: '선택한 책',
+            author: '작가',
+            coverImageUrl: null,
+            pageCount: null,
+          })
+        }}
+      >
+        책 추가하기 시트
+      </button>
+    ) : null,
+}))
 vi.mock('@/app/_global/_apis/_generated/group/group', () => ({
   getGroupDetail: () =>
     Promise.resolve({ data: { name: '고전 모임', memberCount: 5, capacity: 10 } }),
 }))
 const getGroupBooks = vi.hoisted(() => vi.fn())
-vi.mock('@/app/_global/_apis/_generated/group-book/group-book', () => ({ getGroupBooks }))
+const addGroupBook = vi.hoisted(() => vi.fn().mockResolvedValue({}))
+vi.mock('@/app/_global/_apis/_generated/group-book/group-book', () => ({
+  getGroupBooks,
+  addGroupBook,
+}))
 
 describe('모임 상세', () => {
   it('모임 정보를 불러와 이름과 인원을 표시한다', async () => {
@@ -56,10 +91,6 @@ describe('모임 상세', () => {
     expect(screen.getByText('멤버 5 / 10명')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '멤버 보기' }))
     expect(push).toHaveBeenCalledWith('/meeting/1/members')
-    expect(screen.getByRole('button', { name: '+ 함께 읽을 책 추가' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
     const finished = await screen.findByRole('radio', { name: '완독한 책 1' })
     expect(finished).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText('완독 책')).toBeInTheDocument()
@@ -73,5 +104,19 @@ describe('모임 상세', () => {
     })
     expect(await screen.findByText('읽는 책')).toBeInTheDocument()
     expect(screen.queryByText('완독 책')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '+ 함께 읽을 책 추가' }))
+    fireEvent.click(screen.getByText('책 추가하기 시트'))
+    expect(await screen.findByText('선택한 책', { selector: 'p' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '편집하기' })).toBeInTheDocument()
+    expect(screen.getByText('시작일과 종료일을 선택해주세요.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '책 추가하기' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: '편집하기' }))
+    expect(screen.getByText('책 추가하기 시트')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('책 추가하기 시트'))
+    fireEvent.click(await screen.findByRole('button', { name: '책 추가하기' }))
+    await waitFor(() => {
+      expect(addGroupBook).toHaveBeenCalledWith(1, { bookId: 3 })
+    })
+    expect(await screen.findByText('책 추가가 완료되었습니다.')).toBeInTheDocument()
   })
 })

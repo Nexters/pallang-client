@@ -8,16 +8,25 @@ import { BottomSheet } from '@/app/_global/_components/BottomSheet/BottomSheet'
 import { Button } from '@/app/_global/_components/Button/Button'
 import { SegmentedControl } from '@/app/_global/_components/SegmentedControl/SegmentedControl'
 import { Skeleton } from '@/app/_global/_components/Skeleton/Skeleton'
+import { Snackbar } from '@/app/_global/_components/Snackbar/Snackbar'
 import { useHardwareBackRegistry } from '@/app/_global/_hooks/useHardwareBackRegistry'
 import { useLoadMoreOnVisible } from '@/app/_global/_hooks/useLoadMoreOnVisible'
 import { useAuth } from '@/app/_global/_providers/AuthProvider/AuthProvider'
 import { type GroupBook, groupQueries } from '@/app/_global/_queries/group.queries'
+import { BookSearchSheet } from '@/app/_shared/book/_components/BookSearchSheet/BookSearchSheet'
+import type { SelectedBook } from '@/app/_shared/book/_data/selectedBook.model'
 
+import { MeetingAddBookSheet } from '../MeetingAddBookSheet/MeetingAddBookSheet'
 import { MeetingBookItem } from '../MeetingBookItem/MeetingBookItem'
 
 export function MeetingBookArea({ groupId }: { groupId?: number }) {
   const [selected, setSelected] = useState<'READING' | 'FINISHED' | undefined>()
   const [selectedBook, setSelectedBook] = useState<GroupBook | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [newBook, setNewBook] = useState<SelectedBook | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
+  const [addSession, setAddSession] = useState(0)
+  const [message, setMessage] = useState('')
   const router = useRouter()
   const { register } = useHardwareBackRegistry()
   useEffect(() => {
@@ -26,6 +35,12 @@ export function MeetingBookArea({ groupId }: { groupId?: number }) {
       setSelectedBook(null)
     })
   }, [selectedBook, register])
+  useEffect(() => {
+    if (!searchOpen) return
+    return register(() => {
+      setSearchOpen(false)
+    })
+  }, [searchOpen, register])
   const { isAuthenticated } = useAuth()
   const books = useInfiniteQuery({
     ...groupQueries.bookTabs(groupId ?? 0, selected),
@@ -106,9 +121,50 @@ export function MeetingBookArea({ groupId }: { groupId?: number }) {
         </button>
       )}
       <div className="flex-1" />
-      <Button variant="activated" aria-disabled="true" className="w-full">
+      <Button
+        variant="activated"
+        className="w-full"
+        disabled={groupId === undefined}
+        onClick={() => {
+          setNewBook(null)
+          setAddSession((session) => session + 1)
+          setSearchOpen(true)
+        }}
+      >
         + 함께 읽을 책 추가
       </Button>
+      <BookSearchSheet
+        open={searchOpen}
+        title="책 추가하기"
+        confirmLabel="다음"
+        onClose={() => {
+          setSearchOpen(false)
+        }}
+        onSelect={(book) => {
+          setNewBook(book)
+          setSearchOpen(false)
+          setAddOpen(true)
+        }}
+        onRegisterBack={register}
+      />
+      <MeetingAddBookSheet
+        key={addSession}
+        groupId={groupId ?? 0}
+        book={newBook}
+        open={addOpen}
+        onClose={() => {
+          setAddOpen(false)
+        }}
+        onEdit={() => {
+          setAddOpen(false)
+          setSearchOpen(true)
+        }}
+        onSuccess={() => {
+          setAddOpen(false)
+          setSelected('READING')
+          setMessage('책 추가가 완료되었습니다.')
+        }}
+      />
       <BottomSheet
         open={selectedBook !== null}
         title="더보기"
@@ -129,6 +185,13 @@ export function MeetingBookArea({ groupId }: { groupId?: number }) {
           책 설정 변경하기
         </Button>
       </BottomSheet>
+      <Snackbar
+        tone="light"
+        message={message}
+        onClose={() => {
+          setMessage('')
+        }}
+      />
     </div>
   )
 }
