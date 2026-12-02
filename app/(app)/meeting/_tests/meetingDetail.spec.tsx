@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { HardwareBackProvider } from '@/app/_global/_providers/HardwareBackProvider/HardwareBackProvider'
+import { bookQueries } from '@/app/_global/_queries/book.queries'
 
 import { MeetingDetailView } from '../_components/MeetingDetailView/MeetingDetailView'
 
@@ -104,6 +105,22 @@ describe('모임 상세', () => {
       }),
     )
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(bookQueries.myLibrary({ opinionCountScope: 'MINE' }).queryKey, {
+      pages: [],
+      pageParams: [],
+    })
+    client.setQueryData(bookQueries.detail(3).queryKey, {
+      data: {
+        bookId: 3,
+        title: '책',
+        author: '',
+        publisher: '',
+        pageCount: 1,
+        passageCount: 0,
+        opinionCount: 0,
+        myStatus: null,
+      },
+    })
     render(
       <QueryClientProvider client={client}>
         <HardwareBackProvider>
@@ -145,5 +162,10 @@ describe('모임 상세', () => {
       expect(addGroupBook).toHaveBeenCalledWith(1, { bookId: 3 })
     })
     expect(await screen.findByText('책 추가가 완료되었습니다.')).toBeInTheDocument()
+    expect(
+      client.getQueryState(bookQueries.myLibrary({ opinionCountScope: 'MINE' }).queryKey)
+        ?.isInvalidated,
+    ).toBe(true)
+    expect(client.getQueryState(bookQueries.detail(3).queryKey)?.isInvalidated).toBe(true)
   })
 })

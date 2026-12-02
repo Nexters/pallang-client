@@ -78,6 +78,8 @@ export function MeetingCreateView({ seedBookId = null }: MeetingCreateViewProps)
         queryClient.removeQueries({ queryKey: groupQueries.list().queryKey })
         // 나머지 갱신은 이동을 막을 이유가 없다 — 뒤에서 마저 돈다(프로필 설정 선례)
         void queryClient.invalidateQueries({ queryKey: groupQueries.all() })
+        void queryClient.invalidateQueries({ queryKey: bookQueries.myLibraryAll() })
+        void queryClient.invalidateQueries({ queryKey: bookQueries.detail(input.bookId).queryKey })
         router.replace('/meeting')
       },
       onError: (error) => {

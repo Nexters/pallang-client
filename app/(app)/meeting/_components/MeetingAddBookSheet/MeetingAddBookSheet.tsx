@@ -8,6 +8,7 @@ import { Button } from '@/app/_global/_components/Button/Button'
 import { Snackbar } from '@/app/_global/_components/Snackbar/Snackbar'
 import { ApiError } from '@/app/_global/_data/api.model'
 import { useHardwareBackRegistry } from '@/app/_global/_hooks/useHardwareBackRegistry'
+import { bookQueries } from '@/app/_global/_queries/book.queries'
 import { groupMutations, groupQueries } from '@/app/_global/_queries/group.queries'
 import { SelectedBookCard } from '@/app/_shared/book/_components/SelectedBookCard/SelectedBookCard'
 import type { SelectedBook } from '@/app/_shared/book/_data/selectedBook.model'
@@ -71,6 +72,10 @@ export function MeetingAddBookSheet({
                     queryKey: groupQueries.detail(groupId).queryKey,
                   })
                   void queryClient.invalidateQueries({ queryKey: groupQueries.list().queryKey })
+                  void queryClient.invalidateQueries({ queryKey: bookQueries.myLibraryAll() })
+                  void queryClient.invalidateQueries({
+                    queryKey: bookQueries.detail(book.bookId).queryKey,
+                  })
                   onSuccess()
                 },
                 onError: (error) => {

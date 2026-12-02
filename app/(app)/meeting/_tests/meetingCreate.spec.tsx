@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { HardwareBackProvider } from '@/app/_global/_providers/HardwareBackProvider/HardwareBackProvider'
 import { LoginGateProvider } from '@/app/_global/_providers/LoginGateProvider/LoginGateProvider'
+import { bookQueries } from '@/app/_global/_queries/book.queries'
 import { groupQueries } from '@/app/_global/_queries/group.queries'
 
 import { MeetingCreateView } from '../_components/MeetingCreateView/MeetingCreateView'
@@ -133,6 +134,22 @@ describe('모임 만들기', () => {
     const queryClient = renderView()
     // 목록에 옛 캐시를 심어 둔다 — 성공 뒤에도 남아 있으면 /meeting이 방금 만든 모임 없이 먼저 그려진다
     queryClient.setQueryData(groupQueries.list().queryKey, { pageParams: [0], pages: [] })
+    queryClient.setQueryData(bookQueries.myLibrary({ opinionCountScope: 'MINE' }).queryKey, {
+      pages: [],
+      pageParams: [],
+    })
+    queryClient.setQueryData(bookQueries.detail(7).queryKey, {
+      data: {
+        bookId: 7,
+        title: '책',
+        author: '',
+        publisher: '',
+        pageCount: 1,
+        passageCount: 0,
+        opinionCount: 0,
+        myStatus: null,
+      },
+    })
     await fillForm()
     const cta = screen.getByRole('button', { name: '모임 만들기' })
     await waitFor(() => {
@@ -153,6 +170,11 @@ describe('모임 만들기', () => {
     })
     expect(window.sessionStorage.getItem('pallang.meetingNotice')).toBe('created')
     expect(queryClient.getQueryData(groupQueries.list().queryKey)).toBeUndefined()
+    expect(
+      queryClient.getQueryState(bookQueries.myLibrary({ opinionCountScope: 'MINE' }).queryKey)
+        ?.isInvalidated,
+    ).toBe(true)
+    expect(queryClient.getQueryState(bookQueries.detail(7).queryKey)?.isInvalidated).toBe(true)
   })
   it('서버가 400을 주면 안내 스낵바를 띄우고 화면에 남는다', async () => {
     const { ApiError } = await import('@/app/_global/_data/api.model')
