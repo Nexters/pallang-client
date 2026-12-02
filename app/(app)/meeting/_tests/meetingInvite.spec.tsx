@@ -123,6 +123,19 @@ describe('초대 링크 랜딩', () => {
     expect(routerMock.replace).not.toHaveBeenCalled()
   })
 
+  it('내보내기 전 초대 링크로 참여하면 새 링크 요청을 안내한다', async () => {
+    previewInvitation.mockResolvedValue({ data: preview })
+    joinGroup.mockRejectedValue(new ApiError(403, 'GROUP_403_3', '이전 초대 링크입니다.'))
+    renderView()
+
+    fireEvent.click(await screen.findByRole('button', { name: '모임 참여하기' }))
+
+    expect(await screen.findByText(/이 초대 링크로는 모임에 참여할 수 없어요/)).toHaveTextContent(
+      '모임장에게 새 초대 링크를 요청해주세요.',
+    )
+    expect(routerMock.replace).not.toHaveBeenCalled()
+  })
+
   it('없는 초대 코드(404)는 모임 탭으로 빠져나갈 길만 준다', async () => {
     previewInvitation.mockRejectedValue(
       new ApiError(404, 'GROUP_404_2', '유효하지 않은 초대 코드입니다.'),
