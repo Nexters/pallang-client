@@ -70,6 +70,7 @@ const detail = {
   startDate: '2026-08-20',
   endDate: '2026-08-22',
   ended: false,
+  version: 3,
 }
 
 beforeEach(() => {
@@ -126,6 +127,7 @@ describe('방 설정 변경', () => {
       expect(updateGroup).toHaveBeenCalledWith(1, {
         name: '주말 독서',
         capacity: 4,
+        version: 3,
       })
     })
     await waitFor(() => {
@@ -143,6 +145,32 @@ describe('방 설정 변경', () => {
       'aria-disabled',
       'true',
     )
+  })
+  it('동시 수정 충돌 시 입력을 보존하고 최신 설정을 확인한 뒤 새 버전으로 재시도한다', async () => {
+    const { ApiError } = await import('@/app/_global/_data/api.model')
+    getGroupDetail
+      .mockResolvedValueOnce({ data: detail })
+      .mockResolvedValue({ data: { ...detail, name: '새 모임명', capacity: 6, version: 4 } })
+    updateGroup
+      .mockRejectedValueOnce(new ApiError(409, 'GROUP_409_5', '설정이 변경됐습니다.'))
+      .mockResolvedValueOnce({ data: detail })
+    renderView()
+    fireEvent.change(await screen.findByLabelText(/모임명/), { target: { value: '내가 쓴 이름' } })
+    fireEvent.click(screen.getByRole('button', { name: '수정하기' }))
+    expect(await screen.findByText('최신 설정: 새 모임명 / 6명')).toBeInTheDocument()
+    expect(screen.getByText('내 입력: 내가 쓴 이름 / 4명')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '확인' }))
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('내가 쓴 이름')).toBeInTheDocument()
+    })
+    fireEvent.click(screen.getByRole('button', { name: '수정하기' }))
+    await waitFor(() => {
+      expect(updateGroup).toHaveBeenLastCalledWith(1, {
+        name: '내가 쓴 이름',
+        capacity: 4,
+        version: 4,
+      })
+    })
   })
   it('모임장이 아니면(403) 안내 스낵바', async () => {
     const { ApiError } = await import('@/app/_global/_data/api.model')
