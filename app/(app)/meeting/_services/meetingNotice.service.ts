@@ -10,7 +10,7 @@ import {
  */
 const MEETING_NOTICE_KEY = 'pallang.meetingNotice'
 
-export type MeetingNoticeKind = 'created' | 'updated' | 'joined'
+export type MeetingNoticeKind = 'created' | 'updated' | 'joined' | 'removed'
 
 export function markMeetingNotice(kind: MeetingNoticeKind): void {
   setSessionStorageItem(MEETING_NOTICE_KEY, kind)
@@ -20,6 +20,7 @@ export function consumeMeetingNotice(): MeetingNoticeKind | null {
   const value = getSessionStorageItem(MEETING_NOTICE_KEY)
   if (value === null) return null
   removeSessionStorageItem(MEETING_NOTICE_KEY)
-  if (value === 'created' || value === 'updated' || value === 'joined') return value
+  if (value === 'created' || value === 'updated' || value === 'joined' || value === 'removed')
+    return value
   return null
 }
