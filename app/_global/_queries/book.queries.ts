@@ -80,9 +80,10 @@ export const bookQueries = {
       },
       retry: false,
     }),
+  myLibraryAll: () => [...bookQueries.all(), 'my-library'] as const,
   myLibrary: (params?: GetMyLibraryBooksParams) =>
     infiniteQueryOptions({
-      queryKey: [...bookQueries.all(), 'my-library', params ?? {}],
+      queryKey: [...bookQueries.myLibraryAll(), params ?? {}],
       queryFn: ({ pageParam }) => getMyLibraryBooks({ ...params, page: pageParam }),
       initialPageParam: 0,
       getNextPageParam: (lastPage, allPages) => {

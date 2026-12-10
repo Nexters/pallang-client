@@ -34,6 +34,9 @@ function joinErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 404) return INVALID_INVITE_MESSAGE
     if (error.code === GROUP_JOIN_FULL_CODE) return FULL_MESSAGE
+    if (error.code === 'GROUP_403_3') {
+      return '이 초대 링크로는 모임에 참여할 수 없어요.\n모임장에게 새 초대 링크를 요청해주세요.'
+    }
   }
   return '모임에 참여하지 못했어요. 잠시 후 다시 시도해주세요.'
 }

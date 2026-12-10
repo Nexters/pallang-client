@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { Activity } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { HardwareBackProvider } from '@/app/_global/_providers/HardwareBackProvider/HardwareBackProvider'
 import { LoginGateProvider } from '@/app/_global/_providers/LoginGateProvider/LoginGateProvider'
+import { bookQueries } from '@/app/_global/_queries/book.queries'
 import { groupQueries } from '@/app/_global/_queries/group.queries'
 
 import { MeetingCreateView } from '../_components/MeetingCreateView/MeetingCreateView'
@@ -78,7 +80,7 @@ async function fillForm() {
   fireEvent.click(await screen.findByRole('button', { name: /프랑켄슈타인/ }))
   fireEvent.click(screen.getByRole('button', { name: '등록하기' }))
   fireEvent.click(screen.getByRole('button', { name: /시작일과 종료일을 선택해주세요./ }))
-  fireEvent.click(await screen.findByRole('button', { name: '2026.08.20' }))
+  fireEvent.click(await screen.findByRole('button', { name: '2026.08.21' }))
   fireEvent.click(screen.getByRole('button', { name: '다음 달' }))
   fireEvent.click(screen.getByRole('button', { name: '2026.09.20' }))
   fireEvent.click(screen.getByRole('button', { name: '확인' }))
@@ -93,6 +95,35 @@ afterEach(() => {
 })
 
 describe('모임 만들기', () => {
+  it('화면을 나갔다 돌아오면 입력한 이름과 기간을 초기화한다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 7, 21))
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const view = (mode: 'visible' | 'hidden') => (
+      <QueryClientProvider client={queryClient}>
+        <HardwareBackProvider>
+          <LoginGateProvider>
+            <Activity mode={mode}>
+              <MeetingCreateView />
+            </Activity>
+          </LoginGateProvider>
+        </HardwareBackProvider>
+      </QueryClientProvider>
+    )
+    const { rerender } = render(view('visible'))
+    fireEvent.change(screen.getByLabelText(/모임명/), { target: { value: '새 모임' } })
+    fireEvent.click(screen.getByRole('button', { name: /시작일과 종료일을 선택해주세요/ }))
+    fireEvent.click(await screen.findByRole('button', { name: '2026.08.21' }))
+    fireEvent.click(screen.getByRole('button', { name: '2026.08.22' }))
+    fireEvent.click(screen.getByRole('button', { name: '확인' }))
+    expect(screen.getByRole('button', { name: /2026.08.21 ~ 2026.08.22/ })).toBeInTheDocument()
+    rerender(view('hidden'))
+    rerender(view('visible'))
+    expect(screen.getByLabelText(/모임명/)).toHaveValue('')
+    expect(
+      screen.getByRole('button', { name: /시작일과 종료일을 선택해주세요/ }),
+    ).toBeInTheDocument()
+  })
   it('제목·CTA가 있고 다 채우기 전까지 CTA가 꺼져 있다', () => {
     renderView()
     expect(screen.getByRole('heading', { name: '모임 만들기' })).toBeInTheDocument()
@@ -103,6 +134,22 @@ describe('모임 만들기', () => {
     const queryClient = renderView()
     // 목록에 옛 캐시를 심어 둔다 — 성공 뒤에도 남아 있으면 /meeting이 방금 만든 모임 없이 먼저 그려진다
     queryClient.setQueryData(groupQueries.list().queryKey, { pageParams: [0], pages: [] })
+    queryClient.setQueryData(bookQueries.myLibrary({ opinionCountScope: 'MINE' }).queryKey, {
+      pages: [],
+      pageParams: [],
+    })
+    queryClient.setQueryData(bookQueries.detail(7).queryKey, {
+      data: {
+        bookId: 7,
+        title: '책',
+        author: '',
+        publisher: '',
+        pageCount: 1,
+        passageCount: 0,
+        opinionCount: 0,
+        myStatus: null,
+      },
+    })
     await fillForm()
     const cta = screen.getByRole('button', { name: '모임 만들기' })
     await waitFor(() => {
@@ -114,7 +161,7 @@ describe('모임 만들기', () => {
         name: '고전 뽀개기',
         bookId: 7,
         capacity: 2,
-        startDate: '2026-08-20',
+        startDate: '2026-08-21',
         endDate: '2026-09-20',
       })
     })
@@ -123,6 +170,11 @@ describe('모임 만들기', () => {
     })
     expect(window.sessionStorage.getItem('pallang.meetingNotice')).toBe('created')
     expect(queryClient.getQueryData(groupQueries.list().queryKey)).toBeUndefined()
+    expect(
+      queryClient.getQueryState(bookQueries.myLibrary({ opinionCountScope: 'MINE' }).queryKey)
+        ?.isInvalidated,
+    ).toBe(true)
+    expect(queryClient.getQueryState(bookQueries.detail(7).queryKey)?.isInvalidated).toBe(true)
   })
   it('서버가 400을 주면 안내 스낵바를 띄우고 화면에 남는다', async () => {
     const { ApiError } = await import('@/app/_global/_data/api.model')

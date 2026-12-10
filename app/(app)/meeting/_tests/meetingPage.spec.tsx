@@ -37,24 +37,24 @@ const group = {
   startDate: '2026-08-20',
   endDate: '2026-08-22',
   ended: false,
-}
-const members = {
-  members: [1, 2, 3, 4, 5].map((userId) => ({
+  isHost: true,
+  readingBookCount: 3,
+  readingScheduleStatus: 'HAS_END_DATE',
+  latestReadingEndDate: '2026-09-01',
+  memberPreviews: [1, 2, 3, 4, 5].map((userId) => ({
     userId,
     nickname: `m${String(userId)}`,
     profileImageUrl: null,
-    role: 'MEMBER',
-    joinedAt: '2026-08-19T12:00:00',
   })),
-  pageInfo: { page: 0, size: 5, totalElements: 7, totalPages: 2, hasNext: true },
+  extraMemberCount: 2,
 }
 
-type StubOptions = { listStatus?: number; inviteLinkStatus?: number }
+type StubOptions = { listStatus?: number; inviteLinkStatus?: number; full?: boolean }
 
 /** 목록·멤버·초대 링크 API를 URL로 분기해 돌려준다. IntersectionObserver는 happy-dom에 없어 함께 끼운다(useLoadMoreOnVisible). */
 function stubFetch(
   groups: (typeof group)[],
-  { listStatus = 200, inviteLinkStatus = 200 }: StubOptions = {},
+  { listStatus = 200, inviteLinkStatus = 200, full = false }: StubOptions = {},
 ) {
   const json = (body: unknown, status = 200) =>
     Promise.resolve(new Response(JSON.stringify(body), { status }))
@@ -75,14 +75,13 @@ function stubFetch(
         },
       })
     }
-    if (url.includes('/members')) return json({ data: members })
     if (url.includes('/invite-link')) {
       if (inviteLinkStatus !== 200)
         return json(
           { title: 'GROUP_403_1', status: inviteLinkStatus, detail: '모임장만' },
           inviteLinkStatus,
         )
-      return json({ data: { groupId: 1, inviteCode: 'abc' } })
+      return json({ data: { groupId: 1, inviteCode: 'abc', full } })
     }
     return json({}, 404)
   })
@@ -148,8 +147,8 @@ describe('모임 탭', () => {
     const fetchMock = stubFetch([group])
     renderPage()
     expect(await screen.findByText('고전 뽀개기')).toBeInTheDocument()
-    expect(screen.getByText('프랑켄슈타인')).toBeInTheDocument()
-    expect(screen.getByText('2026.08.22까지')).toBeInTheDocument()
+    expect(screen.getByText('총 3권 읽는 중')).toBeInTheDocument()
+    expect(screen.getByText('2026.09.01까지')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '새 모임 만들기' })).toBeInTheDocument()
     await waitFor(() => {
       expect(screen.getByText('+2')).toBeInTheDocument()
@@ -164,13 +163,35 @@ describe('모임 탭', () => {
       fetchMock.mock.calls.some(([url]: string[]) =>
         (url ?? '').includes('/api/groups/1/members?page=0&size=5'),
       ),
-    ).toBe(true)
+    ).toBe(false)
   })
-  it('보러가기는 모임 스코프 흔적 보기로 간다', async () => {
+  it('기간이 없으면 날짜를 비우고 모든 책을 완독해도 종료일을 표시한다', async () => {
+    stubFetch([
+      {
+        ...group,
+        name: '기간 없는 모임',
+        readingScheduleStatus: 'NO_PERIOD',
+        latestReadingEndDate: '',
+      },
+      {
+        ...group,
+        groupId: 2,
+        name: '완독 모임',
+        readingScheduleStatus: 'ALL_FINISHED',
+        latestReadingEndDate: '2026-09-01',
+      },
+    ])
+    renderPage()
+    expect(await screen.findByText('2026.09.01까지')).toBeInTheDocument()
+    expect(screen.queryByText('모든 책을 다 읽었어요')).not.toBeInTheDocument()
+    expect(screen.queryByText('2026.08.22까지')).not.toBeInTheDocument()
+    expect(screen.queryByText('기간 미설정')).not.toBeInTheDocument()
+  })
+  it('보러가기는 선택한 모임 화면으로 간다', async () => {
     stubFetch([group])
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: '보러가기' }))
-    expect(routerMock.push).toHaveBeenCalledWith('/trace/7?groupId=1')
+    expect(routerMock.push).toHaveBeenCalledWith('/meeting/1')
   })
   it('목록을 못 받으면 오류 상태와 다시 시도를 보여준다', async () => {
     stubFetch([], { listStatus: 500 })
@@ -203,6 +224,33 @@ function defineNavigator(patch: Partial<Navigator>) {
 }
 
 describe('더보기 시트', () => {
+  it('일반 멤버 모임에는 모임장 메뉴를 표시하지 않는다', async () => {
+    stubFetch([{ ...group, isHost: false }])
+    renderPage()
+    expect(await screen.findByText('고전 뽀개기')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /더보기/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '보러가기' })).toBeInTheDocument()
+  })
+  it('정원이 가득 차면 시트를 닫고 안내하며 공유하지 않는다', async () => {
+    const share = vi.fn<(data?: ShareData) => Promise<void>>().mockResolvedValue(undefined)
+    const restore = defineNavigator({ share })
+    stubFetch([group], { full: true })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /더보기/ }))
+    fireEvent.click(await screen.findByRole('button', { name: '초대 링크 보내기' }))
+    const notice = await screen.findByText(
+      (_, element) =>
+        element?.tagName === 'P' &&
+        element.textContent ===
+          '모임 인원이 꽉 차서 초대를 할 수 없어요!\n모임 설정 변경을 통해 인원을 늘려주세요.',
+    )
+    expect(notice).toHaveClass('whitespace-pre-line')
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: '더보기' })).not.toBeInTheDocument()
+    })
+    expect(share).not.toHaveBeenCalled()
+    restore()
+  })
   it('···를 누르면 두 타일이 보인다', async () => {
     stubFetch([group])
     renderPage()
@@ -210,17 +258,17 @@ describe('더보기 시트', () => {
     expect(await screen.findByRole('heading', { name: '더보기' })).toBeInTheDocument()
     const inviteTile = screen.getByRole('button', { name: '초대 링크 보내기' })
     expect(inviteTile).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '방 설정 변경하기' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '모임 설정 변경하기' })).toBeInTheDocument()
     // 시트 기본 본문(flex-col)이 병합에서 살아남으면 타일이 세로로 쌓인다 — 시안은 좌우다(#309)
     const body = inviteTile.closest('[data-slot="bottom-sheet-body"]')
     expect(body?.className).toContain('flex-row')
     expect(body?.className).not.toContain('flex-col')
   })
-  it('방 설정 변경하기는 수정 화면으로 간다', async () => {
+  it('모임 설정 변경하기는 수정 화면으로 간다', async () => {
     stubFetch([group])
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: /더보기/ }))
-    fireEvent.click(await screen.findByRole('button', { name: '방 설정 변경하기' }))
+    fireEvent.click(await screen.findByRole('button', { name: '모임 설정 변경하기' }))
     expect(routerMock.push).toHaveBeenCalledWith('/meeting/1/edit')
   })
   it('시트를 열 때 초대 링크를 미리 받아 둔다', async () => {

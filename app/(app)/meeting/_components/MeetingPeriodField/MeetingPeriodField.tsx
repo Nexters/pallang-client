@@ -12,17 +12,27 @@ type MeetingPeriodFieldProps = {
   startDate: string
   endDate: string
   onChange: (period: MeetingPeriod) => void
+  helperText?: string
+  optional?: boolean
+  originalDates?: { startDate: string; endDate: string }
 }
 
 /** 시안 3321:28135 — 343×56 surface r16 p16, 플레이스홀더 16md 50%, 우측 › Icon/Muted. 탭 → 기간 시트 */
-export function MeetingPeriodField({ startDate, endDate, onChange }: MeetingPeriodFieldProps) {
+export function MeetingPeriodField({
+  startDate,
+  endDate,
+  onChange,
+  helperText,
+  optional = false,
+  originalDates,
+}: MeetingPeriodFieldProps) {
   const labelId = useId()
   const textId = useId()
   const [open, setOpen] = useState(false)
   const hasPeriod = isValidMeetingPeriod(startDate, endDate)
 
   return (
-    <MeetingField label="기간" required labelId={labelId}>
+    <MeetingField label="기간" required={!optional} labelId={labelId} helperText={helperText}>
       <button
         type="button"
         aria-labelledby={`${labelId} ${textId}`}
@@ -45,6 +55,8 @@ export function MeetingPeriodField({ startDate, endDate, onChange }: MeetingPeri
       </button>
       <MeetingPeriodSheet
         open={open}
+        disablePastDates={optional}
+        originalDates={originalDates}
         startDate={startDate}
         endDate={endDate}
         onClose={() => {

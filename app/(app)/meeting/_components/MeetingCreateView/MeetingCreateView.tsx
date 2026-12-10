@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 
 import { Button } from '@/app/_global/_components/Button/Button'
 import { ScreenLayout } from '@/app/_global/_components/ScreenLayout/ScreenLayout'
@@ -51,6 +51,11 @@ export function MeetingCreateView({ seedBookId = null }: MeetingCreateViewProps)
   })
   // 사용자가 고친 값. null이면 아직 손대지 않은 것 — 받아 온 책을 채운 폼을 그대로 보여준다(effect로 복사하지 않는다)
   const [edited, setEdited] = useState<MeetingFormValues | null>(null)
+  useLayoutEffect(() => {
+    return () => {
+      setEdited(null)
+    }
+  }, [])
   const values = edited ?? seedMeetingForm(seedBook.data?.data)
   // 책을 받기 전에 폼을 열면 그사이 입력한 값이 책 없는 폼으로 굳는다 — 받을 때까지 골격으로 둔다.
   // 받지 못하면(지운 책 등) 빈 폼으로 열어 직접 고르게 한다
@@ -64,7 +69,7 @@ export function MeetingCreateView({ seedBookId = null }: MeetingCreateViewProps)
   }, [status, router])
 
   const submit = () => {
-    if (!values.book || !isValidMeetingForm(values)) return
+    if (!values.book || !isValidMeetingForm(values, undefined, true)) return
     const input = toGroupCreateInput({ ...values, book: values.book })
     create.mutate(input, {
       onSuccess: () => {
@@ -73,6 +78,8 @@ export function MeetingCreateView({ seedBookId = null }: MeetingCreateViewProps)
         queryClient.removeQueries({ queryKey: groupQueries.list().queryKey })
         // 나머지 갱신은 이동을 막을 이유가 없다 — 뒤에서 마저 돈다(프로필 설정 선례)
         void queryClient.invalidateQueries({ queryKey: groupQueries.all() })
+        void queryClient.invalidateQueries({ queryKey: bookQueries.myLibraryAll() })
+        void queryClient.invalidateQueries({ queryKey: bookQueries.detail(input.bookId).queryKey })
         router.replace('/meeting')
       },
       onError: (error) => {
@@ -96,7 +103,7 @@ export function MeetingCreateView({ seedBookId = null }: MeetingCreateViewProps)
             form={FORM_ID}
             variant="activated"
             className="h-[54px] flex-1 disabled:bg-interactive-accent disabled:opacity-40 aria-busy:opacity-100"
-            disabled={!isValidMeetingForm(values)}
+            disabled={!isValidMeetingForm(values, undefined, true)}
             loading={create.isPending}
           >
             모임 만들기

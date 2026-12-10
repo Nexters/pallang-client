@@ -75,7 +75,10 @@ describe('모임 폼', () => {
     expect(
       screen.getByRole('button', { name: /시작일과 종료일을 선택해주세요./ }),
     ).toBeInTheDocument()
-    expect(screen.getAllByText('*')).toHaveLength(4) // 모임명·인원·책 선택·기간(FE 필수 결정)
+    expect(screen.getAllByText('*')).toHaveLength(3)
+    expect(screen.getByText('첫번째 책 선택')).toBeInTheDocument()
+    expect(screen.getByText('모임 생성 후 더 읽을 책을 추가할 수 있어요.')).toBeInTheDocument()
+    expect(screen.getByText('첫번째 책을 읽을 기간이에요.')).toBeInTheDocument()
   })
   it('모임명은 15자를 넘겨 입력할 수 없다', () => {
     renderForm()
@@ -96,7 +99,7 @@ describe('모임 폼', () => {
     fireEvent.click(screen.getByRole('button', { name: /모임에서 읽을 책을 선택해주세요./ }))
     expect(await screen.findByRole('heading', { name: '책 선택하기' })).toBeInTheDocument()
   })
-  it('잠긴 책은 편집 버튼 없이 안내만 보여준다', () => {
+  it('수정 폼에서는 기존 책 선택과 기간 필드를 표시하지 않는다', () => {
     renderForm({
       bookLocked: true,
       initial: {
@@ -104,23 +107,25 @@ describe('모임 폼', () => {
         book: { bookId: 7, title: '모순', author: '양귀자', coverImageUrl: null, pageCount: null },
       },
     })
-    expect(screen.getByText('모순')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '편집하기' })).not.toBeInTheDocument()
-    expect(screen.getByText('선택한 책은 변경할 수 없어요.')).toBeInTheDocument()
+    expect(screen.queryByText('선택한 책은 변경할 수 없어요.')).not.toBeInTheDocument()
+    expect(screen.queryByText('기간')).not.toBeInTheDocument()
   })
   it('기간 시트 달력에서 시작일·종료일을 탭하면 필드에 점 표기로 보인다', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 7, 21))
     renderForm()
     fireEvent.click(screen.getByRole('button', { name: /시작일과 종료일을 선택해주세요./ }))
-    fireEvent.click(await screen.findByRole('button', { name: '2026.08.20' }))
-    expect(screen.getByText('2026.08.20 ~ 종료일을 선택해주세요.')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '2026.08.20' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '2026.08.21' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: '2026.08.21' }))
+    expect(screen.getByText('2026.08.21 ~ 종료일을 선택해주세요.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '확인' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: '다음 달' }))
     fireEvent.click(screen.getByRole('button', { name: '2026.09.20' }))
     fireEvent.click(screen.getByRole('button', { name: '확인' }))
-    expect(values()).toMatchObject({ startDate: '2026-08-20', endDate: '2026-09-20' })
-    expect(screen.getByRole('button', { name: /2026.08.20 ~ 2026.09.20/ })).toBeInTheDocument()
+    expect(values()).toMatchObject({ startDate: '2026-08-21', endDate: '2026-09-20' })
+    expect(screen.getByRole('button', { name: /2026.08.21 ~ 2026.09.20/ })).toBeInTheDocument()
     vi.useRealTimers()
   })
 })
